@@ -162,7 +162,7 @@ Technology Stack
 
 ## Testing
 
-Test Suite: 31 automated tests passing across endpoints, authentication, validation, error sanitization, and database operations.
+Test Suite: 31 passed, 2 skipped across endpoints, authentication, validation, error sanitization, and database operations (offline unit suite; live integration tests skip when local server is not running).
 
 Run tests:
 
@@ -292,7 +292,7 @@ Published on Medium | Dev.to
 
 **[Watch 3-minute demo video](YOUR_YOUTUBE_LINK)**
 
-![Pytest](https://img.shields.io/badge/pytest-31%20passed-success) ![Python](https://img.shields.io/badge/python-3.13-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
+![Pytest](https://img.shields.io/badge/pytest-31%20passed%2C%202%20skipped-success) ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
 
 Machine Learning API for predicting loan approval using Random Forest (88.62% accuracy).
 
@@ -308,7 +308,7 @@ Machine Learning API for predicting loan approval using Random Forest (88.62% ac
 - Comprehensive input validation
 - Database storage (SQLite dev, PostgreSQL prod)
 - Prediction history & analytics
-- 31 automated tests passing with pytest
+- 31 automated tests passing, 2 live integration tests skipped with pytest
 - RESTful API design
 - Production-ready deployment
 - Feature engineering (20+ engineered features)
@@ -323,10 +323,10 @@ Beautiful, responsive web interface for making predictions.
 
 ## Tech Stack
 
-- **Backend:** Flask 3.1.2, Python 3.11/3.13
+- **Backend:** Flask 3.1.2, Python 3.11 / 3.13
 - **ML:** scikit-learn, pandas, numpy
 - **Database:** SQLite (dev), PostgreSQL (prod)
-- **Testing:** pytest (31 tests passing)
+- **Testing:** pytest (31 passed, 2 skipped)
 - **Deployment:** Render
 - **Server:** Gunicorn
 - **ORM:** SQLAlchemy
@@ -668,7 +668,7 @@ Run test suite:
 python -m pytest -v
 ```
 
-Current test status: 31 tests passing across endpoints, authentication, validation, error sanitization, and database operations.
+Current test status: 31 passed, 2 skipped across endpoints, authentication, validation, error sanitization, and database operations (skips correspond to live integration tests requiring a local server).
 
 ### Test Files
 - `tests/test_admin_auth.py` - Secret key authentication, 401/403 validation, and error sanitization tests
