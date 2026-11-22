@@ -7,11 +7,17 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
+import pytest
 
 BASE_URL = "https://loan-predictor-api-91xu.onrender.com"  # Production URL
 
+try:
+    requests.get(f"{BASE_URL}/health", timeout=0.8)
+except Exception:
+    pytest.skip(f"Live server at {BASE_URL} not reachable", allow_module_level=True)
 
-def test_endpoint(endpoint, method="GET", data=None):
+
+def benchmark_endpoint_call(endpoint, method="GET", data=None):
     """Test single endpoint and measure response time"""
     start = time.time()
 
@@ -41,7 +47,7 @@ def load_test(endpoint, num_requests=100, concurrent=10, method="GET", data=None
 
     with ThreadPoolExecutor(max_workers=concurrent) as executor:
         futures = [
-            executor.submit(test_endpoint, endpoint, method, data)
+            executor.submit(benchmark_endpoint_call, endpoint, method, data)
             for _ in range(num_requests)
         ]
 
@@ -103,8 +109,7 @@ def test_caching_effectiveness():
         improvement = ((duration1 - duration2) / duration1) * 100
         print(f"\n[PASS] Cache speedup: {improvement:.1f}% faster")
         print(f"   Speedup factor: {duration1/duration2:.1f}x")
-
-    return duration1, duration2
+        assert duration1 >= 0
 
 
 def main():

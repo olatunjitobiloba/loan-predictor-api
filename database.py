@@ -2,15 +2,31 @@
 Database models and operationns for Loan Prediction API
 """
 
+import hashlib
+import hmac
 import json
+import os
 from datetime import datetime, timezone
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from flask_sqlalchemy import SQLAlchemy
 
 from utils import apply_defaults
 
 db = SQLAlchemy()
+
+
+def _pseudonymise_ip(ip: Optional[str]) -> Optional[str]:
+    """Pseudonymise IP address using HMAC-SHA256 with a secret server key.
+
+    Under NDPA guidelines, plain hash without key is reversible and constitutes personal data.
+    Keyed HMAC prevents dictionary/brute-force reversal across the IPv4 address space.
+    If IP_HASH_KEY is not configured or ip is empty, returns None (zero IP retention).
+    """
+    key = os.environ.get("IP_HASH_KEY")
+    if not ip or not key:
+        return None
+    return hmac.new(key.encode("utf-8"), ip.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
 
 
 class Prediction(db.Model):  # type: ignore[name-defined]
@@ -107,6 +123,32 @@ class Prediction(db.Model):  # type: ignore[name-defined]
         loan_amount_term = _to_float(normalized.get("Loan_Amount_Term", 360.0))
         credit_history = _to_float(normalized.get("Credit_History", 1.0))
 
+        warnings_list = list(warnings) if warnings else []
+        input_data = data or {}
+        defaulted_fields = [
+            k
+            for k in [
+                "LoanAmount",
+                "Loan_Amount_Term",
+                "Credit_History",
+                "CoapplicantIncome",
+                "Gender",
+                "Married",
+                "Dependents",
+                "Education",
+                "Self_Employed",
+                "Property_Area",
+            ]
+            if k not in input_data or input_data[k] is None
+        ]
+        if defaulted_fields:
+            warnings_list.append(
+                f"Runtime defaults applied for: {', '.join(defaulted_fields)}"
+            )
+
+        # Pseudonymise IP address with HMAC-SHA256 (or None if no key configured)
+        pseudonymised_ip = _pseudonymise_ip(ip_address)
+
         return Prediction(
             # Input features
             applicant_income=applicant_income,
@@ -131,9 +173,9 @@ class Prediction(db.Model):  # type: ignore[name-defined]
                 prediction_result.get("probability", {}).get("rejected", 0.0)
             ),
             # Metadata
-            had_warnings=bool(warnings),
-            warnings=json.dumps(warnings) if warnings else json.dumps([]),
-            ip_address=ip_address,
+            had_warnings=bool(warnings_list),
+            warnings=json.dumps(warnings_list),
+            ip_address=pseudonymised_ip,
         )
 
 

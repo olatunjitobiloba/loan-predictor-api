@@ -94,7 +94,7 @@ def test_prediction():
 
         print()
 
-    return all_passed
+    assert all_passed
 
 
 if __name__ == "__main__":

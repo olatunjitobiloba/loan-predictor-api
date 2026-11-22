@@ -60,22 +60,22 @@
             <div class="container hero-container">
                 <div class="hero-status-strip">
                     <span class="live-dot"></span>
-                    <span class="status-text">Production Model Active &middot; 88.62% Accuracy &middot; Sub-180ms Latency</span>
+                    <span class="status-text">Model Active &middot; 88.62% Test Accuracy &middot; Single-Split Benchmark</span>
                 </div>
                 
                 <h1 class="hero-heading">
-                    Real-Time Credit Intelligence for Autonomous Underwriting.
+                    Real-Time Credit Intelligence for Loan Qualification.
                 </h1>
 
                 <p class="hero-lead">
-                    An explainable machine learning inference engine that predicts borrower qualification, calculates calibrated default probabilities, and surfaces quantitative risk factors in milliseconds.
+                    A machine learning inference engine that predicts borrower qualification, calculates approval probabilities, and surfaces rule-of-thumb indicator factors.
                 </p>
 
                 <!-- Clean Metrics Strip (ReactBits Card Surface) -->
                 <div class="metrics-strip">
                     <div class="metric-block">
                         <div class="metric-primary">{% if model_info and model_info.accuracy is not none %}{{ (model_info.accuracy * 100) | round(2) }}%{% else %}88.62%{% endif %}</div>
-                        <div class="metric-caption">Validation Accuracy</div>
+                        <div class="metric-caption">Test Accuracy</div>
                     </div>
                     <div class="metric-divider"></div>
                     <div class="metric-block">
@@ -84,13 +84,13 @@
                     </div>
                     <div class="metric-divider"></div>
                     <div class="metric-block">
-                        <div class="metric-primary">100%</div>
+                        <div class="metric-primary">83%</div>
                         <div class="metric-caption">Pytest Test Coverage</div>
                     </div>
                     <div class="metric-divider"></div>
                     <div class="metric-block">
                         <div class="metric-primary">4 Models</div>
-                        <div class="metric-caption">Trained Ensemble Suite</div>
+                        <div class="metric-caption">Models Compared</div>
                     </div>
                 </div>
 
@@ -235,8 +235,8 @@
                                     <div class="input-unit">
                                         <label for="credit-history">Bureau Credit Record</label>
                                         <select id="credit-history" name="Credit_History" class="custom-select">
-                                            <option value="1" selected>Positive Track Record (1.0)</option>
-                                            <option value="0">Default / No History (0.0)</option>
+                                            <option value="1" selected>Meets credit guidelines (1.0)</option>
+                                            <option value="0">Does not meet credit guidelines (0.0)</option>
                                         </select>
                                     </div>
                                     <div class="input-unit">
@@ -254,7 +254,7 @@
                                 <div class="input-unit">
                                     <label for="property-area">Collateral Property Zone</label>
                                     <select id="property-area" name="Property_Area" class="custom-select">
-                                        <option value="Semiurban" selected>Semiurban (Optimal Liquidity)</option>
+                                        <option value="Semiurban" selected>Semiurban</option>
                                         <option value="Urban">Urban</option>
                                         <option value="Rural">Rural</option>
                                     </select>
@@ -292,7 +292,6 @@
                                     <!-- Dynamic SVG injected -->
                                 </div>
                                 <div class="decision-meta">
-                                    <span class="decision-tier-pill" id="result-tier">QUALIFIED PRIME &middot; TIER 1</span>
                                     <h3 class="decision-headline" id="result-title">Loan Approved</h3>
                                 </div>
                             </div>
@@ -310,7 +309,7 @@
                                     </svg>
                                     <div class="radial-center-copy">
                                         <span class="radial-pct" id="confidence-value">89%</span>
-                                        <span class="radial-label">Model Confidence</span>
+                                        <span class="radial-label">Model Score</span>
                                     </div>
                                 </div>
 
@@ -323,7 +322,7 @@
                                         </div>
                                     </div>
                                     <div class="prob-stat-card rejected">
-                                        <div class="prob-tag">Default Hazard Risk</div>
+                                        <div class="prob-tag">Rejection Probability</div>
                                         <div class="prob-number" id="rejection-prob">10.8%</div>
                                         <div class="prob-track-line">
                                             <div class="prob-fill-line rejected" id="rejection-fill" style="width: 11%;"></div>
@@ -332,13 +331,13 @@
                                 </div>
                             </div>
 
-                            <!-- Explainable AI (XAI) Attribution Factors -->
+                            <!-- Rule-of-Thumb Indicators (Not Model Output) -->
                             <div class="xai-drivers-block">
                                 <h4 class="xai-heading">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                                     </svg>
-                                    Key Underwriting Drivers
+                                    Rule-of-Thumb Indicators (not model output)
                                 </h4>
                                 <div class="driver-items-list" id="driver-list">
                                     <!-- Dynamic items -->
@@ -394,8 +393,8 @@
                 <div class="card-surface sandbox-benchmark-box">
                     <div class="sandbox-header">
                         <div>
-                            <h3 class="sandbox-title">Simultaneous 4-Model Stress Benchmark</h3>
-                            <p class="sandbox-copy">Trigger concurrent inference across Random Forest, Gradient Boosting, Logistic Regression, and SVM with current payload.</p>
+                            <h3 class="sandbox-title">Sequential 4-Model Benchmark Comparison</h3>
+                            <p class="sandbox-copy">Evaluate inference across Random Forest, Gradient Boosting, Logistic Regression, and SVM with current payload.</p>
                         </div>
                         <button type="button" class="btn-dark" onclick="benchmarkModels()" id="benchmark-btn">
                             <span id="benchmark-text">Run Benchmark Test</span>
@@ -409,14 +408,14 @@
                 <div class="card-surface table-surface">
                     <div class="table-surface-head">
                         <h3>Model Evaluation Matrix</h3>
-                        <span class="pill-neutral">Stratified 5-Fold Cross Validation</span>
+                        <span class="pill-neutral">Holdout Test Split (123 samples)</span>
                     </div>
                     <div class="table-wrapper">
                         <table class="benchmark-table">
                             <thead>
                                 <tr>
                                     <th>Algorithm</th>
-                                    <th>Validation Accuracy</th>
+                                    <th>Test Accuracy</th>
                                     <th>Precision</th>
                                     <th>Recall</th>
                                     <th>F1-Score</th>
@@ -500,7 +499,7 @@
                 <div class="section-lead-block">
                     <span class="eyebrow-chip">System Design</span>
                     <h2 class="section-title">Engineering Architecture</h2>
-                    <p class="section-subtitle">Architected with separation of concerns, containerized pipelines, and zero persistent PI.</p>
+                    <p class="section-subtitle">Architected with separation of concerns, defensive validation, and ORM persistence.</p>
                 </div>
 
                 <div class="arch-triad-grid">
@@ -520,7 +519,7 @@
                             </svg>
                         </div>
                         <h3 class="arch-title">Model Serialization & Preprocessing</h3>
-                        <p class="arch-copy">Calibrated scikit-learn models serialized via Joblib. Implements median imputation for missing values, frequency encoding, and log-transform scaling on income features.</p>
+                        <p class="arch-copy">Scikit-learn models serialized via Joblib. Implements runtime fallback defaults, mapping-based categorical encoding, and log-transform scaling on income features.</p>
                     </div>
 
                     <div class="card-surface arch-card">
@@ -531,7 +530,7 @@
                             </svg>
                         </div>
                         <h3 class="arch-title">Safety, Validation & Privacy</h3>
-                        <p class="arch-copy">Strict schema enforcement via Marshmallow. Zero Personally Identifiable Information (PII) required or saved. Parameterized SQL queries prevent injection.</p>
+                        <p class="arch-copy">Input validation via custom LoanApplicationValidator. Parameterized SQL queries prevent injection. Audit history records request metadata and prediction inputs.</p>
                     </div>
 
                     <div class="card-surface arch-card">

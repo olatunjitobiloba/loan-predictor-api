@@ -6,6 +6,11 @@ import requests
 
 BASE_URL = "http://localhost:5000"
 
+try:
+    requests.get(f"{BASE_URL}/health", timeout=0.5)
+except Exception:
+    pytest.skip("Local test server is not running on localhost:5000", allow_module_level=True)
+
 # Store prediction IDs from first test
 _prediction_ids = []
 

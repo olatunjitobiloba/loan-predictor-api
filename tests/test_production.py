@@ -3,9 +3,15 @@ Test production API deployment
 """
 
 import requests
+import pytest
 
 # CHANGE THIS to your actual Render URL
 PRODUCTION_URL = "https://loan-predictor-api-91xu.onrender.com"
+
+try:
+    requests.get(f"{PRODUCTION_URL}/health", timeout=0.8)
+except Exception:
+    pytest.skip(f"Live server at {PRODUCTION_URL} not reachable", allow_module_level=True)
 
 
 def test_production_api():
@@ -146,8 +152,6 @@ def test_production_api():
     print("=" * 70)
     print(f"\n[LIVE] Your API is LIVE at: {PRODUCTION_URL}")
     print("\nShare this URL to demonstrate your project!")
-
-    return True
 
 
 if __name__ == "__main__":

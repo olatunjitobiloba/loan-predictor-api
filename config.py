@@ -16,7 +16,7 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Cache configuration
-    CACHE_TYPE = "simple"
+    CACHE_TYPE = os.environ.get("CACHE_TYPE", "SimpleCache")
     CACHE_DEFAULT_TIMEOUT = 300
 
     # Rate limiting
@@ -54,7 +54,7 @@ class TestingConfig(Config):
 
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
-    CACHE_TYPE = "null"
+    CACHE_TYPE = "NullCache"
 
 
 config = {

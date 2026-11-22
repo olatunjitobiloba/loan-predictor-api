@@ -236,11 +236,11 @@ async function loadModels() {
 
             const isBest = modelKey === bestModel;
 
-            const acc = (typeof modelData.accuracy === 'number') ? (modelData.accuracy * 100).toFixed(2) + '%' : '88.62%';
-            const prec = (typeof modelData.precision === 'number') ? (modelData.precision * 100).toFixed(2) + '%' : '89.10%';
-            const rec = (typeof modelData.recall === 'number') ? (modelData.recall * 100).toFixed(2) + '%' : '98.50%';
-            const f1 = (typeof modelData.f1_score === 'number') ? (modelData.f1_score * 100).toFixed(2) + '%' : '93.60%';
-            const predTime = (typeof modelData.avg_prediction_time === 'number') ? (modelData.avg_prediction_time * 1000).toFixed(2) + 'ms' : '1.4ms';
+            const acc = (typeof modelData.accuracy === 'number') ? (modelData.accuracy * 100).toFixed(2) + '%' : 'unavailable';
+            const prec = (typeof modelData.precision === 'number') ? (modelData.precision * 100).toFixed(2) + '%' : 'unavailable';
+            const rec = (typeof modelData.recall === 'number') ? (modelData.recall * 100).toFixed(2) + '%' : 'unavailable';
+            const f1 = (typeof modelData.f1_score === 'number') ? (modelData.f1_score * 100).toFixed(2) + '%' : 'unavailable';
+            const predTime = (typeof modelData.avg_prediction_time === 'number') ? (modelData.avg_prediction_time * 1000).toFixed(2) + 'ms' : 'unavailable';
 
             const card = document.createElement('div');
             card.className = `model-card-item ${isBest ? 'featured' : ''}`;
@@ -289,22 +289,26 @@ function renderMetricsTable(models, bestModelKey) {
 
     tbody.innerHTML = '';
 
-    const modelsList = Object.entries(models).length > 0 ? models : {
-        "Random Forest": { accuracy: 0.8862, precision: 0.891, recall: 0.985, f1_score: 0.936, loaded: true },
-        "Gradient Boosting": { accuracy: 0.829, precision: 0.842, recall: 0.941, f1_score: 0.888, loaded: true },
-        "Logistic Regression": { accuracy: 0.813, precision: 0.812, recall: 0.985, f1_score: 0.890, loaded: true },
-        "SVM": { accuracy: 0.805, precision: 0.810, recall: 0.975, f1_score: 0.884, loaded: true }
-    };
+    if (!models || Object.entries(models).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="loading-state-cell">Model benchmark metrics unavailable</td></tr>';
+        return;
+    }
+
+    const modelsList = models;
 
     Object.entries(modelsList).forEach(([key, m]) => {
-        const isBest = key === bestModelKey || key === 'Random Forest';
+        const isBest = key === bestModelKey || (typeof m.name === 'string' && m.name === bestModelKey);
         const tr = document.createElement('tr');
+        const acc = (typeof m.accuracy === 'number') ? (m.accuracy * 100).toFixed(2) + '%' : '--';
+        const prec = (typeof m.precision === 'number') ? (m.precision * 100).toFixed(2) + '%' : '--';
+        const rec = (typeof m.recall === 'number') ? (m.recall * 100).toFixed(2) + '%' : '--';
+        const f1 = (typeof m.f1_score === 'number') ? (m.f1_score * 100).toFixed(2) + '%' : '--';
         tr.innerHTML = `
             <td><strong>${m.name || key}</strong></td>
-            <td><span class="data-value">${(m.accuracy * 100).toFixed(2)}%</span></td>
-            <td><span class="data-value">${(m.precision * 100).toFixed(2)}%</span></td>
-            <td><span class="data-value">${(m.recall * 100).toFixed(2)}%</span></td>
-            <td><span class="data-value">${(m.f1_score * 100).toFixed(2)}%</span></td>
+            <td><span class="data-value">${acc}</span></td>
+            <td><span class="data-value">${prec}</span></td>
+            <td><span class="data-value">${rec}</span></td>
+            <td><span class="data-value">${f1}</span></td>
             <td>${isBest ? '<span class="status-badge-chip production">Production Live</span>' : '<span class="status-badge-chip suite">Trained Suite</span>'}</td>
         `;
         tbody.appendChild(tr);
@@ -396,23 +400,24 @@ function displayResults(result, inputData = {}) {
     }
 
     if (resultTier) {
-        resultTier.textContent = isApproved ? 'QUALIFIED PRIME · TIER 1' : 'ELEVATED RISK · TIER 3';
+        resultTier.textContent = '';
+        resultTier.style.display = 'none';
     }
 
     if (resultSubtitle) {
         resultSubtitle.textContent = isApproved
-            ? 'The applicant satisfies underwriting credit policies with low estimated default probability.'
-            : 'Applicant metrics fall outside acceptable credit risk thresholds under current underwriting guidelines.';
+            ? "The model's estimate favors approval under current risk guidelines."
+            : "The model's estimate does not favor approval under current risk guidelines.";
     }
 
     // Radial Gauge Animation (Circumference 2 * PI * 50 = 314)
-    const confidencePct = Math.round((result.confidence || 0.88) * 100);
+    const confidencePct = (typeof result.confidence === 'number') ? Math.round(result.confidence * 100) : null;
     const confValEl = document.getElementById('confidence-value');
-    if (confValEl) confValEl.textContent = confidencePct + '%';
+    if (confValEl) confValEl.textContent = confidencePct !== null ? confidencePct + '%' : '--';
 
     if (gaugeFill) {
         gaugeFill.className = isApproved ? 'radial-indicator' : 'radial-indicator rejected';
-        const offset = 314 - (314 * (confidencePct / 100));
+        const offset = confidencePct !== null ? 314 - (314 * (confidencePct / 100)) : 314;
         gaugeFill.style.strokeDashoffset = offset;
     }
 
@@ -452,7 +457,7 @@ function displayResults(result, inputData = {}) {
     }
 }
 
-// Render dynamic explainable AI decision drivers
+// Render rule-of-thumb heuristic indicators (not model output)
 function renderDecisionDrivers(input, isApproved) {
     const list = document.getElementById('driver-list');
     if (!list) return;
@@ -468,32 +473,32 @@ function renderDecisionDrivers(input, isApproved) {
 
     // Credit History Factor
     if (creditHistory) {
-        drivers.push({ name: 'Credit Bureau Record', impact: '+38% Approval Signal', type: 'positive' });
+        drivers.push({ name: 'Credit Bureau Record', impact: 'Favorable Record', type: 'positive' });
     } else {
-        drivers.push({ name: 'Credit Bureau Record', impact: '-45% Default Flag', type: 'negative' });
+        drivers.push({ name: 'Credit Bureau Record', impact: 'No Bureau Record / Risk Flag', type: 'negative' });
     }
 
     // Debt to Income Ratio
     if (dtiRatio < 2.5) {
-        drivers.push({ name: 'Debt-to-Income Capacity', impact: '+22% Low Leverage', type: 'positive' });
+        drivers.push({ name: 'Debt-to-Income Estimate', impact: 'Low Leverage', type: 'positive' });
     } else if (dtiRatio > 5.0) {
-        drivers.push({ name: 'Debt-to-Income Capacity', impact: '-26% High Leverage Stress', type: 'negative' });
+        drivers.push({ name: 'Debt-to-Income Estimate', impact: 'High Leverage Burden', type: 'negative' });
     } else {
-        drivers.push({ name: 'Debt-to-Income Capacity', impact: '+8% Balanced Burden', type: 'positive' });
+        drivers.push({ name: 'Debt-to-Income Estimate', impact: 'Moderate Leverage', type: 'positive' });
     }
 
     // Collateral Property Zone
     if (input.Property_Area === 'Semiurban') {
-        drivers.push({ name: 'Property Liquidity Zone', impact: '+14% Prime Liquidity', type: 'positive' });
+        drivers.push({ name: 'Property Zone', impact: 'Semiurban Zone', type: 'positive' });
     } else if (input.Property_Area === 'Urban') {
-        drivers.push({ name: 'Property Liquidity Zone', impact: '+10% Metropolitan Asset', type: 'positive' });
+        drivers.push({ name: 'Property Zone', impact: 'Metropolitan Zone', type: 'positive' });
     } else {
-        drivers.push({ name: 'Property Liquidity Zone', impact: '-4% Rural Collateral Margin', type: 'neutral' });
+        drivers.push({ name: 'Property Zone', impact: 'Rural Zone', type: 'neutral' });
     }
 
     // Educational Earning Index
     if (input.Education === 'Graduate') {
-        drivers.push({ name: 'Educational Earning Index', impact: '+6% Income Trajectory', type: 'positive' });
+        drivers.push({ name: 'Education Level', impact: 'Graduate', type: 'positive' });
     }
 
     drivers.forEach(d => {
@@ -583,7 +588,14 @@ function displayBenchmarkResults(result) {
     Object.entries(result.results || {}).forEach(([modelName, modelResult]) => {
         const isApproved = modelResult.prediction === 'Approved';
         const formattedName = modelName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        const timeMs = (modelResult.prediction_time * 1000).toFixed(2);
+        let timeDisplay = '--';
+        if (typeof modelResult.prediction_time === 'number') {
+            timeDisplay = (modelResult.prediction_time * 1000).toFixed(2) + 'ms';
+        } else if (typeof modelResult.prediction_time === 'string') {
+            timeDisplay = modelResult.prediction_time.endsWith('ms')
+                ? modelResult.prediction_time
+                : parseFloat(modelResult.prediction_time).toFixed(2) + 'ms';
+        }
         const confPct = ((modelResult.confidence || 0) * 100).toFixed(1);
 
         html += `
@@ -592,7 +604,7 @@ function displayBenchmarkResults(result) {
                 <div class="bench-mini-decision ${isApproved ? 'approved' : 'rejected'}">
                     ${modelResult.prediction}
                 </div>
-                <div class="bench-mini-latency">Conf: ${confPct}% · Latency: ${timeMs}ms</div>
+                <div class="bench-mini-latency">Conf: ${confPct}% · Latency: ${timeDisplay}</div>
             </div>
         `;
     });

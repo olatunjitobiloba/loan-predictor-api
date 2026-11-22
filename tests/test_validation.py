@@ -1,8 +1,14 @@
 import json
 
 import requests
+import pytest
 
 BASE_URL = "http://localhost:5000"
+
+try:
+    requests.get(f"{BASE_URL}/health", timeout=0.5)
+except Exception:
+    pytest.skip("Local test server is not running on localhost:5000", allow_module_level=True)
 
 
 def validation_case(name, data, expected_status=200):

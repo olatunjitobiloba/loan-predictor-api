@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 import os
@@ -5,6 +6,7 @@ import threading
 import time
 import webbrowser
 from datetime import datetime, timedelta
+from functools import wraps
 from typing import Any, Dict, List, Union
 
 import joblib
@@ -19,6 +21,7 @@ from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from sklearn.calibration import CalibratedClassifierCV
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config
 # config module is available if explicit app config is needed
@@ -32,6 +35,8 @@ from validators import LoanApplicationValidator
 load_dotenv()
 
 app = Flask(__name__)
+# Ensure correct client IP behind reverse proxy (Render, Heroku, Nginx)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 # Preserve insertion order of dicts when returning JSON (do not sort keys)
 app.config["JSON_SORT_KEYS"] = False
@@ -56,18 +61,47 @@ limiter = Limiter(
     storage_uri=app.config.get("RATELIMIT_STORAGE_URL"),
 )
 compress = Compress(app)
+
+
+def require_admin(f):
+    """Enforce constant-time secret key authentication for sensitive administrative and private endpoints.
+
+    Requires ADMIN_API_KEY to be at least 24 characters and not start with 'change-me'.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        admin_key = os.environ.get("ADMIN_API_KEY") or os.environ.get("ADMIN_SECRET_KEY")
+        if (
+            not admin_key
+            or len(admin_key) < 24
+            or admin_key.startswith("change-me")
+        ):
+            return (
+                jsonify({"error": "Admin access disabled"}),
+                403,
+            )
+        provided_key = request.headers.get("X-Admin-Key")
+        if not provided_key and request.headers.get("Authorization"):
+            auth = request.headers.get("Authorization", "")
+            if auth.startswith("Bearer "):
+                provided_key = auth[7:].strip()
+        if not provided_key or not hmac.compare_digest(str(provided_key), str(admin_key)):
+            return jsonify({"error": "Unauthorized: invalid or missing admin key"}), 401
+        return f(*args, **kwargs)
+    return decorated_function
 # Enable CORS for browser-based clients (Swagger UI, Postman in browser, etc.)
 # Allow all origins for documentation and development convenience; restrict in
 # production if needed.
 # Allow wildcard by default for development; in production set CORS_ORIGINS
 # to a comma-separated list of allowed origins (e.g. https://yourdomain.com)
 cors_origins = os.environ.get("CORS_ORIGINS", "*")
-# Default as wildcard; may be a list of origins or the wildcard string
+cors_is_wildcard = (cors_origins.strip() == "*")
 cors_arg: Union[str, List[str]] = "*"
-if isinstance(cors_origins, str) and cors_origins.strip() != "*":
+if not cors_is_wildcard:
     cors_arg = [o.strip() for o in cors_origins.split(",") if o.strip()]
 
-CORS(app, resources={r"/*": {"origins": cors_arg}}, supports_credentials=True)
+# Wildcard origins must not allow credentials
+CORS(app, resources={r"/*": {"origins": cors_arg}}, supports_credentials=(not cors_is_wildcard))
 
 
 # Ensure preflight requests are handled explicitly for strict browsers/clients
@@ -76,16 +110,20 @@ def handle_options_preflight():
     # Short-circuit OPTIONS requests with appropriate CORS headers
     if request.method == "OPTIONS":
         resp = make_response("")
-        origin = request.headers.get("Origin")
-        if origin:
-            resp.headers["Access-Control-Allow-Origin"] = origin
+        if cors_is_wildcard:
+            resp.headers["Access-Control-Allow-Origin"] = "*"
         else:
-            resp.headers["Access-Control-Allow-Origin"] = cors_arg
+            origin = request.headers.get("Origin")
+            allowed_origins = cors_arg if isinstance(cors_arg, list) else [cors_arg]
+            if origin and origin in allowed_origins:
+                resp.headers["Access-Control-Allow-Origin"] = origin
+                resp.headers["Access-Control-Allow-Credentials"] = "true"
+            elif allowed_origins:
+                resp.headers["Access-Control-Allow-Origin"] = allowed_origins[0]
         resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         resp.headers[
             "Access-Control-Allow-Headers"
-        ] = "Origin, X-Requested-With, Content-Type, Accept, Authorization"
-        resp.headers["Access-Control-Allow-Credentials"] = "true"
+        ] = "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Admin-Key"
         return resp
 
 
@@ -1221,7 +1259,7 @@ def predict():
 
     except Exception as e:
         logger.error(f"Prediction error: {str(e)}", exc_info=True)
-        return jsonify({"error": "Internal server error", "message": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/models")
@@ -1509,7 +1547,7 @@ def predict_with_model(model_name):
 
     except Exception as e:
         logger.error(f"Prediction error: {str(e)}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/models/benchmark", methods=["POST"])
@@ -1532,6 +1570,18 @@ def benchmark_models():
     """
     try:
         data = request.get_json(silent=True)
+        # If body is present but invalid JSON, reject with clean 400
+        if data is None and request.data and request.data.strip():
+            logger.error("Invalid JSON provided in request body to /models/benchmark")
+            return (
+                jsonify(
+                    {
+                        "error": "Invalid JSON in request body",
+                        "message": "Please ensure your request body contains valid JSON",
+                    }
+                ),
+                400,
+            )
         # Allow empty body for benchmarking; use defaults in preprocessing
         if data is None:
             data = {}
@@ -1728,7 +1778,7 @@ def benchmark_models():
 
     except Exception as e:
         logger.error(f"Benchmark error: {str(e)}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/validate-loan", methods=["POST"])
@@ -1740,12 +1790,12 @@ def validate_loan():
         try:
             data = request.get_json(force=True)
         except Exception as e:
+            logger.error(f"Validation request JSON parse error: {str(e)}")
             return (
                 jsonify(
                     {
                         "error": "Invalid JSON in request body",
                         "message": "Please ensure your request body contains valid JSON",
-                        "details": str(e),
                     }
                 ),
                 400,
@@ -1793,13 +1843,14 @@ def validate_loan():
     except Exception as e:
         logger.error(f"Validation error: {str(e)}")
         return (
-            jsonify({"error": "Server error during validation", "message": str(e)}),
+            jsonify({"error": "Internal server error during validation"}),
             500,
         )
 
 
 @app.route("/history")
 @swag_from(os.path.join(os.path.dirname(__file__), "docs", "swagger", "history.yml"))
+@require_admin
 @cache.cached(timeout=30, query_string=True)
 def history():
     """Get recent prediction history"""
@@ -1820,11 +1871,12 @@ def history():
         )
     except Exception as e:
         logger.error(f"History error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/history/<int:prediction_id>")
 @swag_from(os.path.join(os.path.dirname(__file__), "docs", "swagger", "history_id.yml"))
+@require_admin
 @cache.cached(timeout=300)
 def get_prediction(prediction_id):
     """Get specific prediction by ID"""
@@ -1837,7 +1889,7 @@ def get_prediction(prediction_id):
         return jsonify(prediction.to_dict()), 200
     except Exception as e:
         logger.error(f"Get prediction error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/statistics")
@@ -1850,7 +1902,7 @@ def statistics():
         return jsonify(stats), 200
     except Exception as e:
         logger.error(f"Statistics error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/analytics")
@@ -1905,7 +1957,7 @@ def analytics():
         )
     except Exception as e:
         logger.error(f"Analytics error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/model-info")
@@ -2026,8 +2078,9 @@ def performance_metrics():
 
 
 @app.route("/search", methods=["GET"])
+@require_admin
 def search():
-    """Example endpoint for query parameters"""
+    """Example endpoint for query parameters (admin only)"""
     query = request.args.get("q")
     limit = request.args.get("limit", default=10, type=int)
     page = request.args.get("page", 1, type=int)
@@ -2043,8 +2096,9 @@ def search():
 
 
 @app.route("/headers", methods=["GET", "POST"])
+@require_admin
 def show_headers():
-    """Show request headers (for debugging)"""
+    """Show request headers (for debugging, admin only)"""
     user_agent = request.headers.get("User-Agent")
     content_type = request.headers.get("Content-Type")
     all_headers = dict(request.headers)
@@ -2059,8 +2113,9 @@ def show_headers():
 
 
 @app.route("/request-info", methods=["GET", "POST"])
+@require_admin
 def request_info():
-    """Show request metadata (for debugging)"""
+    """Show request metadata (for debugging, admin only)"""
     return jsonify(
         {
             "method": request.method,
@@ -2076,6 +2131,7 @@ def request_info():
 
 @app.route("/cache/clear", methods=["POST"])
 @limiter.limit("10 per hour")
+@require_admin
 def clear_cache():
     """
     Clear all caches (admin endpoint)
@@ -2097,6 +2153,7 @@ def clear_cache():
 
 @app.route("/admin/calibrate", methods=["POST"])
 @limiter.limit("2 per hour")
+@require_admin
 def admin_calibrate():
     """Trigger calibration of available models (admin only).
     This runs `calibrate_models()` in the server process so calibrated
@@ -2116,7 +2173,22 @@ def admin_calibrate():
         )
     except Exception as e:
         logger.error(f"Calibration endpoint error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    """Handle 400 Bad Request errors (including malformed JSON) without leaking parser internals."""
+    logger.error(f"Bad request: {str(error)}")
+    return (
+        jsonify(
+            {
+                "error": "Bad request",
+                "message": "The request body was invalid or could not be decoded as JSON",
+            }
+        ),
+        400,
+    )
 
 
 @app.errorhandler(404)
