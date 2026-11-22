@@ -292,7 +292,7 @@ Published on Medium | Dev.to
 
 **[Watch 3-minute demo video](YOUR_YOUTUBE_LINK)**
 
-![Pytest](https://img.shields.io/badge/pytest-31%20passed%2C%202%20skipped-success) ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
+![Pytest](https://img.shields.io/badge/pytest-31%20passed%2C%202%20skipped-success) ![Python](https://img.shields.io/badge/python-3.13.4-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
 
 Machine Learning API for predicting loan approval using Random Forest (88.62% accuracy).
 
@@ -323,7 +323,7 @@ Beautiful, responsive web interface for making predictions.
 
 ## Tech Stack
 
-- **Backend:** Flask 3.1.2, Python 3.11 / 3.13
+- **Backend:** Flask 3.1.2, Python 3.13.4
 - **ML:** scikit-learn, pandas, numpy
 - **Database:** SQLite (dev), PostgreSQL (prod)
 - **Testing:** pytest (31 passed, 2 skipped)
@@ -702,7 +702,7 @@ cat Procfile
 
 # Verify runtime.txt
 cat runtime.txt
-# Should contain: python-3.11.9
+# Should contain: python-3.13.4
 ```
 
 #### 2. Push to GitHub
