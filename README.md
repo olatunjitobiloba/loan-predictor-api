@@ -16,7 +16,7 @@ Production-ready AI loan prediction system with multiple trained models and a li
 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/loan-predictor-api.git
+git clone https://github.com/olatunjitobiloba/loan-predictor-api.git
 cd loan-predictor-api
 ```
 
@@ -72,7 +72,8 @@ Base URL
 - Production: https://loan-predictor-api-91xu.onrender.com
 
 Authentication
-- No authentication required (public demo API)
+- Public endpoints (`/`, `/app`, `/health`, `/predict`, `/models`, `/models/benchmark`, `/validate-loan`): No authentication required.
+- Administrative, history, and debug endpoints (`/history`, `/history/<id>`, `/cache/clear`, `/headers`, `/request-info`, `/search`, `/admin/calibrate`): Protected by secret key authentication via `X-Admin-Key` header (or `Authorization: Bearer <token>`). Configured via `ADMIN_API_KEY` (minimum 24 characters).
 
 Rate Limits
 - Default: 200 requests/hour, 1000 requests/day
@@ -156,46 +157,50 @@ Technology Stack
 - Backend: Flask 3.x, Gunicorn, SQLAlchemy
 - Database: PostgreSQL (prod), SQLite (dev)
 - ML: scikit-learn, pandas, numpy
-- Testing: pytest, coverage
+- Testing: pytest
 - Docs: Flasgger/Swagger
 
 ## Testing
 
-Test Coverage: ~83%
+Test Suite: 31 automated tests passing across endpoints, authentication, validation, error sanitization, and database operations.
 
-Run tests
+Run tests:
 
 ```bash
-pytest
-pytest --cov=. --cov-report=html
-pytest tests/test_api.py -v
-pytest tests/test_api.py::test_predict_success -v
+python -m pytest -v
+python -m pytest tests/test_admin_auth.py -v
+python -m pytest tests/test_validators.py -v
 ```
 
-Test structure
+Test structure:
 
 ```
 tests/
-├── test_api.py
+├── test_admin_auth.py
+├── test_endpoints.py
 ├── test_validators.py
 ├── test_database.py
-└── conftest.py
+├── test_performance.py
+├── test_production.py
+└── test_fix.py
 ```
 
 ## Security
 
-Implemented measures
+Implemented measures:
 
-- Input validation on all endpoints
-- ORM to prevent SQL injection
-- Rate limiting per IP
+- Secret-key authentication on sensitive administrative, history, and debug endpoints (`@require_admin` enforcing minimum 24-character key)
+- Constant-time secret comparison with `hmac.compare_digest`
+- NDPA-aligned keyed HMAC-SHA256 client IP pseudonymisation with zero IP retention when unconfigured
+- Input validation and boundary checking on all endpoints
+- Parameterized SQL queries preventing SQL injection
+- Rate limiting per client IP (reverse-proxy aware via `ProxyFix`)
 - HTTPS enforced in production
-- Secrets via environment variables
-- Error message sanitization
-- CORS configuration
-- Request logging
+- Generic 400 and 500 error sanitization preventing stack and parser leakage
+- CORS configuration without credential leakage on wildcard origins
+- Secrets managed exclusively via environment variables
 
-Best practices
+Best practices:
 
 - Never commit secrets. Use `.env` locally.
 - Validate all inputs and use type hints.
@@ -203,19 +208,12 @@ Best practices
 
 ## Performance
 
-Optimizations
+Optimizations:
 
-- Response caching (Flask-Caching)
+- Response caching for statistical endpoints (Flask-Caching)
 - Rate limiting (Flask-Limiter)
 - Response compression (Flask-Compress)
 - Database indexing and connection pooling
-
-Metrics (example)
-
-- Average response time: 150ms
-- P95 response time: 250ms
-- Throughput: 35+ req/s
-- Cache hit rate: 85%
 
 ## Deployment
 
@@ -267,7 +265,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 Dataset: Loan Prediction Dataset
 
-Built with care by [Your Name]
+Built with care by Olatunji Oluwatobiloba Franklin
 
 ## Blog Post
 
@@ -294,7 +292,7 @@ Published on Medium | Dev.to
 
 **[Watch 3-minute demo video](YOUR_YOUTUBE_LINK)**
 
-![Response Time](https://img.shields.io/badge/response%20time-150ms-green) ![Throughput](https://img.shields.io/badge/throughput-35%20req%2Fs-blue) ![Cache Hit](https://img.shields.io/badge/cache%20hit-85%25-success)
+![Pytest](https://img.shields.io/badge/pytest-31%20passed-success) ![Python](https://img.shields.io/badge/python-3.13-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
 
 Machine Learning API for predicting loan approval using Random Forest (88.62% accuracy).
 
@@ -310,7 +308,7 @@ Machine Learning API for predicting loan approval using Random Forest (88.62% ac
 - Comprehensive input validation
 - Database storage (SQLite dev, PostgreSQL prod)
 - Prediction history & analytics
-- 83% test coverage
+- 31 automated tests passing with pytest
 - RESTful API design
 - Production-ready deployment
 - Feature engineering (20+ engineered features)
@@ -325,10 +323,10 @@ Beautiful, responsive web interface for making predictions.
 
 ## Tech Stack
 
-- **Backend:** Flask 3.1.2, Python 3.11
+- **Backend:** Flask 3.1.2, Python 3.11/3.13
 - **ML:** scikit-learn, pandas, numpy
 - **Database:** SQLite (dev), PostgreSQL (prod)
-- **Testing:** pytest (83% coverage)
+- **Testing:** pytest (31 tests passing)
 - **Deployment:** Render
 - **Server:** Gunicorn
 - **ORM:** SQLAlchemy
@@ -439,7 +437,7 @@ pip install -r requirements.txt
 
 ```bash
 # Start the Flask app
-python app_v4.py
+python app.py
 
 # Access the application
 # Open browser to http://localhost:5000
@@ -601,18 +599,10 @@ Detailed analytics and trends.
 ## Performance
 
 **Optimizations:**
-- Response caching (3-4x faster)
-- Rate limiting (abuse protection)
-- Response compression (70% smaller)
-- Database query optimization
-
-**Metrics:**
-- Average response time: ~150ms
-- P95 response time: ~250ms
-- Throughput: 35+ requests/second
-- Cache hit rate: 85%
-
-See [PERFORMANCE.md](PERFORMANCE.md) for detailed metrics.
+- Response caching for statistical endpoints
+- Rate limiting to protect inference capacity
+- Gzip response compression
+- Database query parameterization and connection management
 
 ### Model Configuration
 - **Algorithm**: Random Forest Classifier
@@ -675,26 +665,24 @@ The model uses 20 engineered features:
 Run test suite:
 
 ```bash
-pytest
+python -m pytest -v
 ```
 
-Run with coverage:
-
-```bash
-pytest --cov=. --cov-report=html
-```
-
-Current coverage: 83%
+Current test status: 31 tests passing across endpoints, authentication, validation, error sanitization, and database operations.
 
 ### Test Files
-- `tests/test_api.py` - API endpoint tests
-- `tests/test_database.py` - Database model tests
-- `tests/test_validators.py` - Validation tests
+- `tests/test_admin_auth.py` - Secret key authentication, 401/403 validation, and error sanitization tests
+- `tests/test_endpoints.py` - API route behavior tests
+- `tests/test_validators.py` - Input validation and edge-case tests
+- `tests/test_database.py` - Persistence and HMAC pseudonymisation tests
+- `tests/test_performance.py` - Benchmark and load test suite
+- `tests/test_production.py` - Production live environment checks
+- `tests/test_fix.py` - Model inference sanity tests
 
 Run specific test:
 ```bash
 pytest tests/test_validators.py -v
-pytest tests/test_api.py::test_predict_endpoint -v
+pytest tests/test_admin_auth.py -v
 ```
 
 ## Deployment (Render)
@@ -710,7 +698,7 @@ pytest tests/test_api.py::test_predict_endpoint -v
 ```bash
 # Verify Procfile
 cat Procfile
-# Should contain: web: gunicorn app_v4:app
+# Should contain: web: gunicorn app:app
 
 # Verify runtime.txt
 cat runtime.txt
@@ -736,7 +724,7 @@ git push origin main
    - **Region**: Choose closest
    - **Branch**: main
    - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `gunicorn app_v4:app`
+   - **Start Command**: `gunicorn app:app`
 
 #### 4. Add Environment Variables
 
@@ -744,6 +732,8 @@ In Render dashboard → Environment:
 
 ```
 SECRET_KEY=your-generated-secret-key-here
+ADMIN_API_KEY=your-generated-admin-key-minimum-24-chars
+IP_HASH_KEY=your-generated-ip-hash-secret-salt
 DATABASE_URL=postgresql://...  # (Optional for PostgreSQL)
 ```
 
@@ -849,20 +839,8 @@ print(json.dumps(response.json(), indent=2))
 ### Running Different API Versions
 
 ```bash
-# Version 1
+# Start the application
 python app.py
-
-# Version 2
-python app_v2.py
-
-# Version 2 Improved
-python app_v2_improved.py
-
-# Version 3
-python app_v3.py
-
-# Version 4 (Latest)
-python app_v4.py
 ```
 
 ### Training the Model
@@ -881,7 +859,7 @@ python train_model_v3.py
 
 **Port Already in Use**
 ```bash
-python -c "from app_v4 import app; app.run(port=5001)"
+python -c "from app import app; app.run(port=5001)"
 ```
 
 **Missing Dependencies**
