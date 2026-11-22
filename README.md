@@ -700,9 +700,9 @@ pytest tests/test_admin_auth.py -v
 cat Procfile
 # Should contain: web: gunicorn app:app
 
-# Verify runtime.txt
-cat runtime.txt
-# Should contain: python-3.13.4
+# Verify .python-version
+cat .python-version
+# Should contain: 3.13.4
 ```
 
 #### 2. Push to GitHub
