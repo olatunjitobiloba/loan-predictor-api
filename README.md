@@ -335,6 +335,7 @@ Beautiful, responsive web interface for making predictions.
 
 ```
 loan-predictor-api/
+├── .python-version
 ├── app.py
 ├── config.py
 ├── constants.py
@@ -349,7 +350,6 @@ loan-predictor-api/
 │   ├── requirements_prod.txt
 │   ├── requirements-dev.txt
 │   ├── requirements.txt
-│   ├── runtime.txt
 │   ├── test_predictions.csv
 │   ├── test_Y3wMUE5_7gLdaTN.csv
 │   └── train_u6lujuX_CVtuZ9i.csv
