@@ -1,0 +1,49 @@
+{
+  "sklearn_version": "1.8.0",
+  "random_state": 42,
+  "test_size": 0.2,
+  "n_splits": 5,
+  "train_samples": 491,
+  "test_samples": 123,
+  "train_majority_class_share": 0.6863543788187373,
+  "cv_scores": [
+    0.8484848484848485,
+    0.7959183673469388,
+    0.826530612244898,
+    0.7142857142857143,
+    0.8061224489795918
+  ],
+  "cv_accuracy_mean": 0.7982683982683982,
+  "cv_accuracy_std": 0.04569626807089581,
+  "dummy_cv_accuracy_mean": 0.686353329210472,
+  "dummy_test_accuracy": 0.6910569105691057,
+  "test_accuracy": 0.8536585365853658,
+  "test_precision": 0.8383838383838383,
+  "test_recall": 0.9764705882352941,
+  "test_f1": 0.9021739130434783,
+  "test_roc_auc": 0.8037151702786377,
+  "confusion_matrix": [
+    [
+      22,
+      16
+    ],
+    [
+      2,
+      83
+    ]
+  ],
+  "feature_columns": [
+    "ApplicantIncome",
+    "CoapplicantIncome",
+    "LoanAmount",
+    "Loan_Amount_Term",
+    "Credit_History",
+    "Gender",
+    "Married",
+    "Dependents",
+    "Education",
+    "Self_Employed",
+    "Property_Area"
+  ],
+  "model_artifact": "pipeline.pkl"
+}
