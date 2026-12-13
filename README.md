@@ -284,7 +284,7 @@ Published on Medium | Dev.to
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-blue?style=for-the-badge)](https://loan-predictor-api-91xu.onrender.com/app)
 [![API Docs](https://img.shields.io/badge/API%20Docs-Swagger-059669?style=for-the-badge)](https://loan-predictor-api-91xu.onrender.com/docs)
 
-> Production-ready AI loan prediction system with 88.62% accuracy, 4 ML models, and comprehensive API
+> Production-ready AI loan prediction system with 79.8% ± 4.6% 5-fold CV accuracy (68.6% / 69.1% majority-class baseline; legacy single-split model: 88.62%), 4 ML models, and comprehensive API
 
 ## Demo Video
 
@@ -294,7 +294,7 @@ Published on Medium | Dev.to
 
 ![Pytest](https://img.shields.io/badge/pytest-31%20passed%2C%202%20skipped-success) ![Python](https://img.shields.io/badge/python-3.13.4-blue) ![Render](https://img.shields.io/badge/deployed-render-black)
 
-Machine Learning API for predicting loan approval using Random Forest (88.62% accuracy).
+Machine Learning API for predicting loan approval using Random Forest (`79.8% ± 4.6%` 5-fold CV accuracy vs `68.6%` CV / `69.1%` test `DummyClassifier` baseline; legacy single-split artifact: `88.62%`).
 
 ## Live Demo
 
@@ -304,7 +304,8 @@ Machine Learning API for predicting loan approval using Random Forest (88.62% ac
 
 ## Features
 
-- 88.62% accurate ML predictions
+- `79.8% ± 4.6%` 5-fold CV accuracy (`68.6%` CV / `69.1%` test `DummyClassifier` baseline; `42.1%` false-approval rate on rejected loans in confusion matrix `[[22, 16], [2, 83]]`)
+- Legacy single-split artifact (`models/random_forest.pkl`): `88.62%` on 123 rows
 - Comprehensive input validation
 - Database storage (SQLite dev, PostgreSQL prod)
 - Prediction history & analytics
