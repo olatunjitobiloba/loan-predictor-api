@@ -239,9 +239,10 @@ def load_all_models():
     # model_comparison is rebound below; declare global to update module var
     global model_comparison
 
+    rf_path = "models/pipeline.pkl" if os.path.exists("models/pipeline.pkl") else "models/random_forest.pkl"
     model_files = {
         "gradient_boosting": "models/gradient_boosting.pkl",
-        "random_forest": "models/random_forest.pkl",
+        "random_forest": rf_path,
         "logistic_regression": "models/logistic_regression.pkl",
         "support_vector_machine": "models/support_vector_machine.pkl",
     }
@@ -1178,9 +1179,19 @@ def predict():
             logger.info(f"Validation warnings: {warnings}")
 
         # Preprocess and predict
-        df_processed = preprocess_input(data)
-        prediction = model.predict(df_processed)[0]
-        prediction_proba = model.predict_proba(df_processed)[0]
+        if hasattr(model, "steps") and isinstance(getattr(model, "steps"), list):
+            raw_fields = [
+                "ApplicantIncome", "CoapplicantIncome", "LoanAmount",
+                "Loan_Amount_Term", "Credit_History", "Gender", "Married",
+                "Dependents", "Education", "Self_Employed", "Property_Area",
+            ]
+            df_input = preprocess_input(data, select_features=False)[raw_fields]
+            prediction = model.predict(df_input)[0]
+            prediction_proba = model.predict_proba(df_input)[0]
+        else:
+            df_processed = preprocess_input(data)
+            prediction = model.predict(df_processed)[0]
+            prediction_proba = model.predict_proba(df_processed)[0]
 
         # Prepare result
         result = {

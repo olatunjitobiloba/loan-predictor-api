@@ -60,7 +60,7 @@
             <div class="container hero-container">
                 <div class="hero-status-strip">
                     <span class="live-dot"></span>
-                    <span class="status-text">Model Active &middot; 88.62% Test Accuracy &middot; Single-Split Benchmark</span>
+                    <span class="status-text">Pipeline Active &middot; 79.8% 5-Fold CV &middot; 69.1% Baseline</span>
                 </div>
                 
                 <h1 class="hero-heading">
@@ -74,8 +74,8 @@
                 <!-- Clean Metrics Strip (ReactBits Card Surface) -->
                 <div class="metrics-strip">
                     <div class="metric-block">
-                        <div class="metric-primary">{% if model_info and model_info.accuracy is not none %}{{ (model_info.accuracy * 100) | round(2) }}%{% else %}88.62%{% endif %}</div>
-                        <div class="metric-caption">Test Accuracy</div>
+                        <div class="metric-primary">79.8%</div>
+                        <div class="metric-caption">5-Fold CV Accuracy</div>
                     </div>
                     <div class="metric-divider"></div>
                     <div class="metric-block">
@@ -84,7 +84,7 @@
                     </div>
                     <div class="metric-divider"></div>
                     <div class="metric-block">
-                        <div class="metric-primary">31 Tests</div>
+                        <div class="metric-primary">41 Tests</div>
                         <div class="metric-caption">Automated Test Suite</div>
                     </div>
                     <div class="metric-divider"></div>

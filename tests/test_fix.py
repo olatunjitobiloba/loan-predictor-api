@@ -64,7 +64,11 @@ def test_prediction():
 
         try:
             # Preprocess
-            df = preprocess_input(test["data"])
+            if hasattr(model, "steps"):
+                import pandas as pd
+                df = pd.DataFrame([test["data"]])
+            else:
+                df = preprocess_input(test["data"])
 
             # Predict
             pred = model.predict(df)[0]
