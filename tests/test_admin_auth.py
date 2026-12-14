@@ -108,7 +108,7 @@ def test_error_sanitization_on_500(auth_client, monkeypatch):
 
     monkeypatch.setattr("app.preprocess_input", blow_up)
 
-    payload = {"ApplicantIncome": 5000}
+    payload = {"ApplicantIncome": 5000, "Credit_History": 1}
     resp = auth_client.post("/predict", json=payload)
     assert resp.status_code == 500
     data = resp.get_json()

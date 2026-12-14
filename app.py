@@ -1185,7 +1185,8 @@ def predict():
                 "Loan_Amount_Term", "Credit_History", "Gender", "Married",
                 "Dependents", "Education", "Self_Employed", "Property_Area",
             ]
-            df_input = preprocess_input(data, select_features=False)[raw_fields]
+            preprocess_input(data, select_features=False)
+            df_input = pd.DataFrame([apply_defaults(dict(data))])[raw_fields]
             prediction = model.predict(df_input)[0]
             prediction_proba = model.predict_proba(df_input)[0]
         else:

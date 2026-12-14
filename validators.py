@@ -45,7 +45,7 @@ class LoanApplicationValidator:
         Returns:
             (is_valid, error_message)
         """
-        required = ["ApplicantIncome"]
+        required = ["ApplicantIncome", "Credit_History"]
 
         missing = [
             field for field in required if field not in data or data[field] is None

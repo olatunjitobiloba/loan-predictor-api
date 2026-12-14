@@ -47,3 +47,47 @@ def test_health_endpoint_is_exempt_from_default_rate_limits(client):
     for _ in range(201):
         response = client.get("/health", environ_base={"REMOTE_ADDR": "203.0.113.10"})
         assert response.status_code == 200
+
+
+def test_predict_matches_saved_pipeline_on_complete_payload(client):
+    """/predict probabilities must match models/pipeline.pkl directly on a complete 11-field payload."""
+    import joblib
+    import pandas as pd
+
+    payload = {
+        "ApplicantIncome": 5849,
+        "CoapplicantIncome": 0,
+        "LoanAmount": 128,
+        "Loan_Amount_Term": 360,
+        "Credit_History": 1.0,
+        "Gender": "Male",
+        "Married": "No",
+        "Dependents": "0",
+        "Education": "Graduate",
+        "Self_Employed": "No",
+        "Property_Area": "Urban",
+    }
+    resp = client.post("/predict", json=payload)
+    assert resp.status_code == 200
+    data = resp.get_json()
+
+    pipeline = joblib.load("models/pipeline.pkl")
+    raw_fields = [
+        "ApplicantIncome", "CoapplicantIncome", "LoanAmount",
+        "Loan_Amount_Term", "Credit_History", "Gender", "Married",
+        "Dependents", "Education", "Self_Employed", "Property_Area",
+    ]
+    expected_proba = pipeline.predict_proba(pd.DataFrame([payload])[raw_fields])[0]
+
+    assert data["probability"]["rejected"] == pytest.approx(float(expected_proba[0]), abs=1e-6)
+    assert data["probability"]["approved"] == pytest.approx(float(expected_proba[1]), abs=1e-6)
+
+
+def test_predict_returns_400_when_credit_history_missing(client):
+    """/predict must reject requests missing Credit_History with 400 instead of defaulting to 1.0."""
+    payload = {
+        "ApplicantIncome": 5000,
+        "LoanAmount": 150,
+    }
+    resp = client.post("/predict", json=payload)
+    assert resp.status_code == 400

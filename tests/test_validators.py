@@ -18,7 +18,7 @@ class TestLoanApplicationValidator:
     def test_validate_required_fields_present(self):
         """Test that validation passes when required fields are
         present"""
-        data = {"ApplicantIncome": 5000}
+        data = {"ApplicantIncome": 5000, "Credit_History": 1}
         is_valid, error = self.validator.validate_required_fields(data)
         assert is_valid is True
         assert error == ""
@@ -122,7 +122,7 @@ class TestLoanApplicationValidator:
 
     def test_validate_loan_application_valid_minimal(self):
         """Test validation with minimal valid data"""
-        data = {"ApplicantIncome": 5000}
+        data = {"ApplicantIncome": 5000, "Credit_History": 1}
         is_valid, errors, warnings = self.validator.validate_loan_application(data)
         assert is_valid is True
         assert len(errors) == 0
@@ -139,6 +139,7 @@ class TestLoanApplicationValidator:
         """Test validation catches multiple errors"""
         data = {
             "ApplicantIncome": -1000,  # Negative
+            "Credit_History": 1,
             "Gender": "Other",  # Invalid
             "LoanAmount": 50000,  # Too high
         }
@@ -167,6 +168,7 @@ class TestLoanApplicationValidator:
         data = {
             "ApplicantIncome": 2000,
             "LoanAmount": 500,  # Very high relative to income
+            "Credit_History": 1,
         }
         is_valid, errors, warnings = self.validator.validate_loan_application(data)
         assert is_valid is True
